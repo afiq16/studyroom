@@ -1,0 +1,187 @@
+/* ===================================================================
+   StudyRoom Pro - Clean & Minimalist Modern Theme
+   Inspiration: Linear / Notion / Apple Fitness (Ultra-clean, zero clutter)
+   =================================================================== */
+
+/* Smooth font rendering */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Custom Minimalist Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.5);
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Modern Glass & Surface Utility */
+.glass-header {
+  background: rgba(9, 13, 22, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.glass-sidebar {
+  background: #0d121c;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.card-clean {
+  background: #121826;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-clean:hover {
+  border-color: rgba(99, 102, 241, 0.25);
+  background: #141c2c;
+}
+
+/* 3D Flashcard Flipping Engine */
+.flashcard-container {
+  perspective: 1200px;
+}
+
+.flashcard-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.flashcard-container.is-flipped .flashcard-inner {
+  transform: rotateY(180deg);
+}
+
+.flashcard-front,
+.flashcard-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Pomodoro Timer Glowing Animation */
+@keyframes pulse-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 15px rgba(99, 102, 241, 0.25));
+  }
+  50% {
+    filter: drop-shadow(0 0 28px rgba(99, 102, 241, 0.5));
+  }
+}
+
+.timer-running {
+  animation: pulse-glow 3s infinite ease-in-out;
+}
+
+/* Toast Notification Animation */
+@keyframes toast-slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.toast-item {
+  animation: toast-slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Task Priority Indicators */
+.priority-high {
+  border-left: 3px solid #f43f5e;
+}
+.priority-medium {
+  border-left: 3px solid #f59e0b;
+}
+.priority-low {
+  border-left: 3px solid #10b981;
+}
+
+/* Note Color Badges */
+.note-card-indigo {
+  border-top: 3px solid #6366f1;
+}
+.note-card-emerald {
+  border-top: 3px solid #10b981;
+}
+.note-card-amber {
+  border-top: 3px solid #f59e0b;
+}
+.note-card-purple {
+  border-top: 3px solid #a855f7;
+}
+.note-card-rose {
+  border-top: 3px solid #f43f5e;
+}
+
+/* Sidebar & Navigation Styling */
+.nav-link {
+  transition: all 0.15s ease;
+  border-left: 2px solid transparent;
+}
+.nav-link.active {
+  background: rgba(99, 102, 241, 0.1);
+  color: #a5b4fc;
+  border-left-color: #6366f1;
+  font-weight: 600;
+}
+.nav-link:not(.active) {
+  color: #94a3b8;
+}
+.nav-link:not(.active):hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: #f1f5f9;
+}
+
+/* Mobile Bottom Navigation active states */
+.mobile-nav-item {
+  transition: all 0.15s ease;
+}
+.mobile-nav-item.active {
+  color: #818cf8;
+}
+.mobile-nav-item:not(.active) {
+  color: #64748b;
+}
+
+/* Smooth Tab Transitions */
+.tab-view {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

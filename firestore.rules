@@ -1,0 +1,172 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Application: Study Room (Study & Revision SaaS)
+// Project ID: stdy-7b380
+// Authentication: Firebase Auth (Email/Password, Google OAuth, Anonymous Guest)
+//
+// Collection: users
+// Document ID: {userId} (strictly matches request.auth.uid)
+// Fields:
+//   - tasks: list or map (optional, max 1000 items) - student study tasks and to-do items
+//   - flashcards: list (optional, max 2000 items) - flashcards with spaced repetition data
+//   - notes: list (optional, max 1000 items) - personal revision notes
+//   - dailyLogs: list (optional, max 1000 items) - daily study reflection logs & metrics
+//   - stats: map (optional, max 50 keys) - study streaks, minutes today, history
+//   - syllabus: map (optional, max 100 keys) - syllabus subjects and chapter completion
+//   - exams: list (optional, max 200 items) - upcoming exam countdowns & targets
+//   - quiz / quizzes: list (optional, max 500 items) - custom practice quizzes
+//   - formulas: list (optional, max 500 items) - personal formula bank
+//   - gamification: map (optional, max 30 keys) - XP, level, title, and unlocked badges
+//   - health: map (optional, max 30 keys) - daily water tracking and eye break counts
+//   - lastSyncedAt: number (optional, > 0) - client sync epoch millisecond timestamp
+//   - userEmail: string (optional, max 254 chars) - user email or 'anonymous'
+//   - userName: string (optional, max 100 chars) - user display name
+//   - updatedAt: number (optional, > 0) - update epoch millisecond timestamp
+//   - uid: string (optional, matches request.auth.uid, immutable) - document owner UID
+//   - createdAt: number or timestamp (optional, immutable) - creation timestamp
+//
+// Security Invariants:
+//   1. Complete Multi-User Isolation: A student can ONLY read, write, create, update,
+//      or delete their own document where request.auth.uid == userId.
+//   2. Default Deny: All unauthenticated access and all unspecified collections/paths
+//      are strictly rejected.
+//   3. Validator Function Pattern: Data validation is mandatory for BOTH create and update
+//      rules to permanently prevent the "Update Bypass" vulnerability.
+//   4. Strict Schema Enforcement: Only defined application fields are allowed.
+//   5. DoS Prevention: All lists, maps, and strings have explicit upper bounds.
+//   6. PII / Study Record Protection: Cross-student data reads and overwrites are strictly impossible.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated student (Email, Google, or Anonymous)
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    // Verify ownership: authenticated user UID must match the document userId path parameter
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Ensure client cannot spoof a different 'uid' field if provided
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure 'uid' field cannot be altered on update
+    function uidNotModified() {
+      return !('uid' in resource.data) ||
+        !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Enforce strict schema: only recognized application fields can be saved
+    function hasOnlyAllowedUserFields() {
+      return request.resource.data.keys().hasOnly([
+        'tasks',
+        'flashcards',
+        'notes',
+        'dailyLogs',
+        'stats',
+        'syllabus',
+        'exams',
+        'quiz',
+        'quizzes',
+        'formulas',
+        'gamification',
+        'health',
+        'lastSyncedAt',
+        'userEmail',
+        'userName',
+        'updatedAt',
+        'uid',
+        'createdAt'
+      ]);
+    }
+
+    // ===============================================================
+    // Domain Validator: Study Room Dataset
+    // Enforced on both CREATE and UPDATE operations
+    // ===============================================================
+    function isValidUserData(data) {
+      return hasOnlyAllowedUserFields() &&
+        uidUnchanged() &&
+        // tasks: array or map, bounded to prevent DoS attacks
+        (!('tasks' in data) || 
+          ((data.tasks is list && data.tasks.size() <= 1000) || 
+           (data.tasks is map && data.tasks.size() <= 1000))) &&
+        // flashcards: array of revision cards, max 2000 items
+        (!('flashcards' in data) || (data.flashcards is list && data.flashcards.size() <= 2000)) &&
+        // notes: array of study notes, max 1000 items
+        (!('notes' in data) || (data.notes is list && data.notes.size() <= 1000)) &&
+        // dailyLogs: array of daily study logs, max 1000 items
+        (!('dailyLogs' in data) || (data.dailyLogs is list && data.dailyLogs.size() <= 1000)) &&
+        // stats: map of streaks and study durations, max 50 keys
+        (!('stats' in data) || (data.stats is map && data.stats.size() <= 50)) &&
+        // syllabus: map of subjects and chapters, max 100 keys
+        (!('syllabus' in data) || (data.syllabus is map && data.syllabus.size() <= 100)) &&
+        // exams: array of target exam dates, max 200 items
+        (!('exams' in data) || (data.exams is list && data.exams.size() <= 200)) &&
+        // quiz/quizzes: array of practice quiz questions, max 500 items
+        (!('quizzes' in data) || (data.quizzes is list && data.quizzes.size() <= 500)) &&
+        (!('quiz' in data) || (data.quiz is list && data.quiz.size() <= 500)) &&
+        // formulas: array of formula bank cards, max 500 items
+        (!('formulas' in data) || (data.formulas is list && data.formulas.size() <= 500)) &&
+        // gamification: map of XP, level, badges, max 30 keys
+        (!('gamification' in data) || (data.gamification is map && data.gamification.size() <= 30)) &&
+        // health: map of water tracker, breaks, max 30 keys
+        (!('health' in data) || (data.health is map && data.health.size() <= 30)) &&
+        // userEmail: string with length check
+        (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 254)) &&
+        // userName: string with length check
+        (!('userName' in data) || (data.userName is string && data.userName.size() <= 100)) &&
+        // timestamps / sync epochs
+        (!('updatedAt' in data) || (data.updatedAt is number && data.updatedAt > 0)) &&
+        (!('lastSyncedAt' in data) || (data.lastSyncedAt is number && data.lastSyncedAt > 0)) &&
+        (!('createdAt' in data) || (data.createdAt is number && data.createdAt > 0) || (data.createdAt is timestamp)) &&
+        (!('uid' in data) || (data.uid is string && data.uid == request.auth.uid));
+    }
+
+    // ===============================================================
+    // Collection Rules: users/{userId}
+    // Each student owns their private study dataset
+    // ===============================================================
+    match /users/{userId} {
+      // Students can ONLY read their own document; collection-wide list queries are rejected
+      allow read: if isOwner(userId);
+
+      // Create new study room dataset: must be owner & adhere to schema
+      allow create: if isOwner(userId) && isValidUserData(request.resource.data);
+
+      // Update study room dataset: must be owner, adhere to schema, and preserve immutable fields
+      allow update: if isOwner(userId) &&
+                       isValidUserData(request.resource.data) &&
+                       uidNotModified() &&
+                       (!('createdAt' in resource.data) ||
+                        !('createdAt' in request.resource.data) ||
+                        request.resource.data.createdAt == resource.data.createdAt);
+
+      // Delete study room dataset: must be owner
+      allow delete: if isOwner(userId);
+    }
+
+    // ===============================================================
+    // Default Deny: All other paths and collections are strictly denied
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
