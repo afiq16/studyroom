@@ -139,8 +139,8 @@ class FirebaseSyncManager {
       loggedOutEls.forEach(el => el.classList.add('hidden'));
       loggedInEls.forEach(el => el.classList.remove('hidden'));
 
-      const name = user.displayName || (user.email ? user.email.split('@')[0] : (user.isAnonymous ? 'গেস্ট শিক্ষার্থী' : 'শিক্ষার্থী'));
-      const email = user.email || (user.isAnonymous ? 'গেস্ট মোড (অস্থায়ী)' : '');
+      const name = user.displayName || (user.email ? user.email.split('@')[0] : 'শিক্ষার্থী');
+      const email = user.email || (user.isAnonymous ? 'অফলাইন মোড' : '');
 
       userNameEls.forEach(el => { el.textContent = name; });
       userEmailEls.forEach(el => { el.textContent = email; });
@@ -273,7 +273,7 @@ class FirebaseSyncManager {
           window.refreshAllViews();
         }
       }
-      window.showToast('লগআউট সম্পন্ন হয়েছে। গেস্ট মোডে ফিরে আসা হয়েছে।', 'info');
+      window.showToast('লগআউট সম্পন্ন হয়েছে।', 'info');
     }
   }
 
